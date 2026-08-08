@@ -146,9 +146,9 @@ function Proveedores() {
         </thead>
 
         <tbody>
-          {proveedores.map((proveedor) => (
+          {proveedores.map((proveedor, index) => (
             <tr key={proveedor.id_proveedor}>
-              <td>{proveedor.id_proveedor}</td>
+              <td>{index + 1}</td>
               <td>{proveedor.nombre}</td>
               <td>{proveedor.telefono}</td>
               <td>{proveedor.direccion}</td>

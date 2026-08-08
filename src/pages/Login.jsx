@@ -1,168 +1,164 @@
-/*********************************************************************
- * Proyecto: SoftwareAxel
- * Módulo: Inicio de Sesión
- * Autor: Helber Armando Cely Carreño
-
-  * Descripción:
- * Este componente permite autenticar a los usuarios registrados
- * en el sistema. Los datos ingresados se envían al backend para
- * validar las credenciales almacenadas en la base de datos MySQL.
- 
- * Funcionalidades:
- * - Captura usuario y contraseña.
- * - Permite mostrar u ocultar la contraseña.
- * - Envía las credenciales al backend mediante Axios.
- * - Guarda la sesión del usuario en LocalStorage.
- * - Redirecciona al Dashboard después de un inicio exitoso.
- *********************************************************************/
-
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { FaEye, FaEyeSlash } from "react-icons/fa"
 import axios from "axios"
 import logo from "../assets/logo.png"
 
-function Login() {
+const API_URL = "http://localhost:3000"
 
-  // Hook que permite navegar entre las diferentes páginas
+function Login() {
   const navigate = useNavigate()
 
-  // ===============================
-  // Estados del formulario
-  // ===============================
-
-  // Almacena el nombre de usuario
   const [usuario, setUsuario] = useState("")
-
-  // Almacena la contraseña
   const [contrasena, setContrasena] = useState("")
-
-  // Controla si la contraseña se muestra u oculta
   const [mostrarPassword, setMostrarPassword] = useState(false)
+  const [procesando, setProcesando] = useState(false)
 
-  // =========================================================
-  // Función encargada de validar el inicio de sesión
-  // =========================================================
-  function iniciarSesion(e) {
+  useEffect(() => {
+    // Limpiar campos cada vez que se carga el Login
+    setUsuario("")
+    setContrasena("")
+    setMostrarPassword(false)
+  }, [])
 
-    // Evita que el formulario recargue la página
+  async function iniciarSesion(e) {
     e.preventDefault()
 
-    // Objeto con las credenciales del usuario
-    const datosLogin = {
-      usuario,
-      contrasena
+    if (!usuario.trim() || !contrasena.trim()) {
+      alert("Ingrese el usuario y la contraseña")
+      return
     }
 
-    // Envío de datos al backend mediante una petición POST
-    axios
-      .post("http://localhost:3000/usuarios/login", datosLogin)
+    const datosLogin = {
+      usuario: usuario.trim(),
+      contrasena: contrasena.trim()
+    }
 
-      .then((respuesta) => {
+    try {
+      setProcesando(true)
 
-        // Guarda la información del usuario en LocalStorage
-        localStorage.setItem(
-          "usuario",
-          JSON.stringify(respuesta.data.usuario)
-        )
+      const respuesta = await axios.post(
+        `${API_URL}/usuarios/login`,
+        datosLogin
+      )
 
-        // Muestra mensaje de confirmación
-        alert(respuesta.data.mensaje)
+      const empleado = respuesta.data.empleado
 
-        // Redirecciona al Dashboard
-        navigate("/inicio")
+      // Guardar empleado autenticado
+      localStorage.setItem(
+        "empleado",
+        JSON.stringify(empleado)
+      )
+
+      // Se conserva porque otras partes del sistema
+      // pueden estar verificando esta clave
+      localStorage.setItem(
+        "usuario",
+        JSON.stringify(empleado)
+      )
+
+      alert(respuesta.data.mensaje)
+
+      navigate("/inicio", {
+        replace: true
       })
+    } catch (error) {
+      console.error(
+        "Error al iniciar sesión:",
+        error
+      )
 
-      .catch((error) => {
-
-        // Muestra el mensaje enviado por el servidor
-        alert(
-          error.response?.data?.mensaje ||
-          "Error al iniciar sesión"
-        )
-
-      })
-
+      alert(
+        error.response?.data?.mensaje ||
+          "No fue posible iniciar sesión"
+      )
+    } finally {
+      setProcesando(false)
+    }
   }
 
   return (
-
     <div className="login-page">
-
-      {/* Tarjeta principal del formulario */}
-      <form
-        className="login-card"
-        onSubmit={iniciarSesion}
-      >
-
-        {/* Logo del sistema */}
+      <div className="login-card">
         <img
           src={logo}
           alt="SoftwareAxel"
           className="login-logo"
         />
 
-        {/* Título del formulario */}
         <h2>Inicio de Sesión</h2>
 
-        {/* Campo para ingresar el usuario */}
-        <input
-          type="text"
-          placeholder="Usuario"
-          value={usuario}
-          onChange={(e) => setUsuario(e.target.value)}
-          required
-        />
-
-        {/* Campo de contraseña con opción de mostrar u ocultar */}
-        <div className="password-container">
-
+        <form
+          onSubmit={iniciarSesion}
+          autoComplete="off"
+        >
           <input
-            type={mostrarPassword ? "text" : "password"}
-            placeholder="Contraseña"
-            value={contrasena}
-            onChange={(e) => setContrasena(e.target.value)}
+            type="text"
+            placeholder="Usuario"
+            value={usuario}
+            onChange={(e) =>
+              setUsuario(e.target.value)
+            }
+            autoComplete="off"
             required
           />
 
-          {/* Ícono para mostrar u ocultar la contraseña */}
-          <span
-            className="toggle-password"
-            onClick={() =>
-              setMostrarPassword(!mostrarPassword)
-            }
-          >
-            {
-              mostrarPassword
+          <div className="password-container">
+            <input
+              type={
+                mostrarPassword
+                  ? "text"
+                  : "password"
+              }
+              placeholder="Contraseña"
+              value={contrasena}
+              onChange={(e) =>
+                setContrasena(e.target.value)
+              }
+              autoComplete="new-password"
+              required
+            />
+
+            <button
+              type="button"
+              className="toggle-password"
+              onClick={() =>
+                setMostrarPassword(
+                  (valorAnterior) =>
+                    !valorAnterior
+                )
+              }
+              aria-label={
+                mostrarPassword
+                  ? "Ocultar contraseña"
+                  : "Mostrar contraseña"
+              }
+            >
+              {mostrarPassword
                 ? <FaEyeSlash />
-                : <FaEye />
-            }
-          </span>
+                : <FaEye />}
+            </button>
+          </div>
 
-        </div>
+          <button
+            type="submit"
+            disabled={procesando}
+          >
+            {procesando
+              ? "Iniciando sesión..."
+              : "Iniciar sesión"}
+          </button>
 
-        {/* Botón para iniciar sesión */}
-        <button type="submit">
-          Iniciar sesión
-        </button>
-
-        {/* Enlace para registrar un nuevo usuario */}
-        <p>
-
-          ¿No tienes cuenta?
-
-          <Link to="/registro">
-            {" "}Crear cuenta
-          </Link>
-
-        </p>
-
-      </form>
-
+          <p>
+            ¿No tienes cuenta?{" "}
+            <Link to="/registro">
+              Crear cuenta
+            </Link>
+          </p>
+        </form>
+      </div>
     </div>
-
   )
-
 }
 
 export default Login

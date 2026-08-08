@@ -24,24 +24,25 @@ router.get("/", (req, res) => {
 router.post("/", (req, res) => {
 
     const {
-        nombre,
-        descripcion,
-        precio_compra,
-        precio_venta,
-        stock,
-        id_categoria,
-        id_proveedor
-    } = req.body
+  codigo,
+  nombre,
+  descripcion,
+  precio_compra,
+  precio_venta,
+  stock,
+  id_categoria,
+  id_proveedor
+} = req.body;
 
     const sql = `
-        INSERT INTO producto
-        (nombre, descripcion, precio_compra, precio_venta, stock, id_categoria, id_proveedor)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-    `
+INSERT INTO producto
+(codigo, nombre, descripcion, precio_compra, precio_venta, stock, id_categoria, id_proveedor)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+`;
 
     conexion.query(
         sql,
-        [
+        [codigo,
             nombre,
             descripcion,
             precio_compra,
@@ -72,6 +73,7 @@ router.put("/:id", (req, res) => {
   const { id } = req.params
 
   const {
+    codigo,
     nombre,
     descripcion,
     precio_compra,
@@ -83,14 +85,21 @@ router.put("/:id", (req, res) => {
 
   const sql = `
     UPDATE producto
-    SET nombre = ?, descripcion = ?, precio_compra = ?, precio_venta = ?,
-        stock = ?, id_categoria = ?, id_proveedor = ?
+    SET codigo = ?,
+        nombre = ?,
+        descripcion = ?,
+        precio_compra = ?,
+        precio_venta = ?,
+        stock = ?,
+        id_categoria = ?,
+        id_proveedor = ?
     WHERE id_producto = ?
   `
 
   conexion.query(
     sql,
     [
+      codigo,
       nombre,
       descripcion,
       precio_compra,
@@ -102,14 +111,27 @@ router.put("/:id", (req, res) => {
     ],
     (error, resultado) => {
       if (error) {
-        console.error(error)
-        return res.status(500).json({ mensaje: "Error al actualizar producto" })
+        console.error("Error al actualizar producto:", error)
+
+        return res.status(500).json({
+          mensaje: "Error al actualizar producto",
+          error: error.message
+        })
       }
 
-      res.json({ mensaje: "Producto actualizado correctamente" })
+      if (resultado.affectedRows === 0) {
+        return res.status(404).json({
+          mensaje: "Producto no encontrado"
+        })
+      }
+
+      res.json({
+        mensaje: "Producto actualizado correctamente"
+      })
     }
   )
 })
+
 // Eliminar un producto
 router.delete("/:id", (req, res) => {
     const { id } = req.params
@@ -123,7 +145,11 @@ router.delete("/:id", (req, res) => {
                 mensaje: "Error al eliminar producto"
             })
         }
-
+if (resultado.affectedRows === 0) {
+    return res.status(404).json({
+        mensaje: "Producto no encontrado"
+    })
+}
         res.json({
             mensaje: "Producto eliminado correctamente"
         })
